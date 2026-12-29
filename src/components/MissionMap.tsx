@@ -140,6 +140,17 @@ export default function MissionMap({
   const [viewTick, setViewTick] = useState(0);
   const [renderedZoneCount, setRenderedZoneCount] = useState(0);
 
+  const isDrawingMode = plannerActive && mapTool !== 'SELECT';
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    if (isDrawingMode) {
+      map.closePopup();
+    }
+    map.getContainer().style.cursor = isDrawingMode ? 'crosshair' : '';
+  }, [isDrawingMode]);
+
   const toggleDraType = (t: DraZoneType) => {
     setEnabledDraTypes((prev) => {
       const next = new Set(prev);
@@ -300,6 +311,7 @@ export default function MissionMap({
       const p = feature.properties;
       const meta = DRA_ZONE_META[p.type] ?? DRA_ZONE_META['DRA-R'];
       const geoLayer = L.geoJSON(feature, {
+        interactive: !isDrawingMode,
         style: () => ({
           color: meta.color,
           weight: p.type === 'DRA-P' || p.isCtr ? 1.8 : 1.1,
@@ -308,24 +320,25 @@ export default function MissionMap({
           dashArray: p.type === 'DRA-I' || p.type === 'DRA-T' ? '5 4' : undefined,
         }),
       });
-      const ruleText = isUnder900g ? meta.rulesUnder900g : meta.rules900gTo25kg;
-      const subtypeTag = p.pansaSubtype
-        ? `<span style="background:rgba(148,163,184,0.22);padding:1px 5px;border-radius:4px;font-size:10px">${p.pansaSubtype}</span>`
-        : '';
-      const altText = p.altitudeLabel
-        ? `${p.altitudeLabel} (${p.lowerLimitAglM}–${p.upperLimitAglM} m AGL)`
-        : `${p.lowerLimitAglM}–${p.upperLimitAglM} m AGL`;
-      const sourceText =
-        p.source === 'PANSA_LIVE'
-          ? 'PAŻP API live'
-          : p.source === 'PANSA_KML'
-            ? 'PAŻP DroneMap KML (sprawdź DroneTower)'
-            : p.source === 'IMPORTED'
-              ? 'Import własny'
-              : 'Baza demo PL — sprawdź DroneTower';
+      if (!isDrawingMode) {
+        const ruleText = isUnder900g ? meta.rulesUnder900g : meta.rules900gTo25kg;
+        const subtypeTag = p.pansaSubtype
+          ? `<span style="background:rgba(148,163,184,0.22);padding:1px 5px;border-radius:4px;font-size:10px">${p.pansaSubtype}</span>`
+          : '';
+        const altText = p.altitudeLabel
+          ? `${p.altitudeLabel} (${p.lowerLimitAglM}–${p.upperLimitAglM} m AGL)`
+          : `${p.lowerLimitAglM}–${p.upperLimitAglM} m AGL`;
+        const sourceText =
+          p.source === 'PANSA_LIVE'
+            ? 'PAŻP API live'
+            : p.source === 'PANSA_KML'
+              ? 'PAŻP DroneMap KML (sprawdź DroneTower)'
+              : p.source === 'IMPORTED'
+                ? 'Import własny'
+                : 'Baza demo PL — sprawdź DroneTower';
 
-      geoLayer.bindPopup(
-        `<div style="max-width:270px">
+        geoLayer.bindPopup(
+          `<div style="max-width:270px">
           <div style="display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin-bottom:4px">
             <span style="background:${meta.color};color:#fff;font-weight:700;padding:1px 6px;border-radius:4px;font-size:10px">${p.type}</span>
             ${subtypeTag}
@@ -338,11 +351,12 @@ export default function MissionMap({
           </div>
           <div style="font-size:10px;opacity:0.7">Źródło: ${sourceText}</div>
         </div>`
-      );
+        );
+      }
       geoLayer.addTo(grp);
     }
     setRenderedZoneCount(toDraw.length);
-  }, [zones, showZones, droneMtOMGrams, enabledDraTypes, viewTick]);
+  }, [zones, showZones, droneMtOMGrams, enabledDraTypes, viewTick, isDrawingMode]);
 
   // Render GNSS H3 Hexes
   useEffect(() => {
@@ -355,22 +369,25 @@ export default function MissionMap({
       if (cell.level === 'LOW') continue; // keep map clean, highlight anomalies
       const color = cell.level === 'HIGH' ? '#ef4444' : '#f59e0b';
       const poly = L.polygon(cell.boundary, {
+        interactive: !isDrawingMode,
         color,
         weight: 1.5,
         fillColor: color,
         fillOpacity: cell.level === 'HIGH' ? 0.24 : 0.14,
       });
-      poly.bindPopup(
-        `<div>
+      if (!isDrawingMode) {
+        poly.bindPopup(
+          `<div>
           <strong>Zakłócenia GNSS (${cell.level})</strong><br/>
           Komórka H3: <code>${cell.h3}</code><br/>
           Wynik degradacji ADS-B: <strong>${cell.score.toFixed(1)}%</strong><br/>
           Statki powietrzne: ${cell.total} (zdegradowane: ${cell.bad})
         </div>`
-      );
+        );
+      }
       poly.addTo(grp);
     }
-  }, [gnssCells, showGnss]);
+  }, [gnssCells, showGnss, isDrawingMode]);
 
   // Render Range Rings
   useEffect(() => {
@@ -418,16 +435,19 @@ export default function MissionMap({
 
     for (const src of missionPlan.emiSources) {
       if (src.lineCoords && src.lineCoords.length >= 2) {
-        L.polyline(src.lineCoords, {
+        const line = L.polyline(src.lineCoords, {
+          interactive: !isDrawingMode,
           color: '#f97316',
           weight: 2.5,
           opacity: 0.85,
           dashArray: '5 3',
-        })
-          .bindPopup(
+        });
+        if (!isDrawingMode) {
+          line.bindPopup(
             `<strong>⚡ ${src.label}</strong><br/>Źródło: ${src.source === 'OSM_OVERPASS' ? 'OpenStreetMap' : 'Ręczne'}`
-          )
-          .addTo(grp);
+          );
+        }
+        line.addTo(grp);
       } else {
         L.circle([src.lat, src.lng], {
           radius: src.radiusM ?? 50,
@@ -437,16 +457,19 @@ export default function MissionMap({
           fillOpacity: 0.14,
           interactive: false,
         }).addTo(grp);
-        L.marker([src.lat, src.lng], {
+        const marker = L.marker([src.lat, src.lng], {
+          interactive: !isDrawingMode,
           icon: makeBadgeIcon('!', '#ea580c', '#fff', '#fed7aa'),
-        })
-          .bindPopup(
+        });
+        if (!isDrawingMode) {
+          marker.bindPopup(
             `<strong>${src.label}</strong><br/>Typ EMI: ${src.type}<br/>Źródło: ${src.source === 'OSM_OVERPASS' ? 'OpenStreetMap' : 'Ręczne'}`
-          )
-          .addTo(grp);
+          );
+        }
+        marker.addTo(grp);
       }
     }
-  }, [missionPlan.emiSources, showEmi]);
+  }, [missionPlan.emiSources, showEmi, isDrawingMode]);
 
   // Render Mission Elements (Takeoff, Landing, Waypoints, Obstacles, Crowd Zones, Observer)
   useEffect(() => {
@@ -466,6 +489,7 @@ export default function MissionMap({
         coords.push([missionPlan.takeoff.lat, missionPlan.takeoff.lng]);
       }
       L.polyline(coords, {
+        interactive: !isDrawingMode,
         color: theme === 'dark' ? '#ffffff' : '#000000',
         weight: 2.5,
         opacity: 0.95,
@@ -502,17 +526,20 @@ export default function MissionMap({
     // Crowd zones
     for (const cz of missionPlan.crowdZones) {
       const color = cz.type === 'CROWD_GATHERING' ? '#ef4444' : '#f59e0b';
-      L.circle([cz.lat, cz.lng], {
+      const crowdCircle = L.circle([cz.lat, cz.lng], {
+        interactive: !isDrawingMode,
         radius: cz.radiusM,
         color,
         weight: 1.5,
         fillColor: color,
         fillOpacity: 0.22,
-      })
-        .bindPopup(
+      });
+      if (!isDrawingMode) {
+        crowdCircle.bindPopup(
           `<strong>${cz.type === 'CROWD_GATHERING' ? 'Zgromadzenie osób (ZAKAZ)' : 'Możliwe osoby postronne'}</strong><br/>${cz.label} (promień ${cz.radiusM} m)`
-        )
-        .addTo(grp);
+        );
+      }
+      crowdCircle.addTo(grp);
     }
 
     // Observer marker + line to takeoff
@@ -523,7 +550,12 @@ export default function MissionMap({
           [missionPlan.takeoff.lat, missionPlan.takeoff.lng],
           [o.lat, o.lng],
         ],
-        { color: theme === 'dark' ? '#a1a1aa' : '#27272a', weight: 1.5, dashArray: '4 4' }
+        {
+          interactive: !isDrawingMode,
+          color: theme === 'dark' ? '#a1a1aa' : '#27272a',
+          weight: 1.5,
+          dashArray: '4 4',
+        }
       ).addTo(grp);
       L.marker([o.lat, o.lng], {
         icon: makeBadgeIcon('O', '#27272a', '#ffffff', '#a1a1aa'),
@@ -557,7 +589,7 @@ export default function MissionMap({
         `<strong>Miejsce startu / Pilot (T)</strong><br/>Nawierzchnia: ${missionPlan.takeoff.surface}<br/>${missionPlan.takeoff.lat.toFixed(5)}, ${missionPlan.takeoff.lng.toFixed(5)}`
       )
       .addTo(grp);
-  }, [missionPlan, theme]);
+  }, [missionPlan, theme, isDrawingMode]);
 
   const windDeg = weather?.current.windDirection10mDeg ?? 0;
   const windMs = weather?.current.windSpeed10mMs ?? 0;
