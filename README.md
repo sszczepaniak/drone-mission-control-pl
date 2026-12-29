@@ -23,6 +23,14 @@ Aplikacja webowa do oceny warunków przedlotowych BSP (dronów), weryfikacji upr
   - kontrola budżetu zasięgu i energii na powrót (RTH) z uwzględnieniem wiatru,
   - profil wysokości terenu **DEM** i kontrola limitu **120 m AGL** od najbliższego punktu na ziemi.
 
+## Instalacja jako aplikacja PWA (offline w terenie)
+
+Aplikacja działa jako instalowalna **Progressive Web App (PWA)** — można ją dodać do ekranu głównego lub zainstalować na komputerze (Android, iOS/Safari, Chrome, Edge):
+
+- **Chrome / Edge / Android:** kliknij przycisk **`PWA`** w nagłówku (lub ikonę instalacji na pasku adresu).
+- **iOS / Safari:** **Udostępnij → Dodaj do ekranu początkowego**.
+- **Tryb offline:** Service Worker (`public/sw.js`) zapisuje powłokę aplikacji, oficjalne strefy PAŻP (`2 957` stref), snapshot GPSJam, obejrzane kafelki mapy oraz ostatnią pobraną prognozę pogody i indeks Kp.
+
 ## Źródła danych
 
 Aplikacja działa w pełni statycznie (GitHub Pages) — dane live pobierane są bezpośrednio z przeglądarki lub odświeżane automatycznie w GitHub Actions:

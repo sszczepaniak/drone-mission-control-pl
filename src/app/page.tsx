@@ -8,6 +8,7 @@ import VerdictBanner from '@/components/VerdictBanner';
 import TelemetryPanel from '@/components/TelemetryPanel';
 import AirspacePanel from '@/components/AirspacePanel';
 import MissionPlannerPanel from '@/components/MissionPlannerPanel';
+import PwaStatusBanners, { usePwaState } from '@/components/PwaManager';
 import type { MapTool } from '@/components/MissionMap';
 import { DRONE_PRESETS, QUICK_LOCATIONS } from '@/data/drones';
 import { POLAND_DEMO_ZONES } from '@/data/polandZones';
@@ -96,6 +97,7 @@ const DEFAULT_GNSS: GnssRfData = {
 const START_LOC = QUICK_LOCATIONS[0]; // Otwarty teren (Kampinos płn.)
 
 export default function HomePage() {
+  const pwa = usePwaState();
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
   const [activeTab, setActiveTab] = useState<ActiveTab>('telemetry');
   const [mapTool, setMapTool] = useState<MapTool>('SELECT');
@@ -167,9 +169,17 @@ export default function HomePage() {
     manualChecks: {},
   });
 
-  // Sync theme attribute on <html>
+  // Sync theme attribute on <html> and browser/PWA theme-color meta tag
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
+    const color = theme === 'dark' ? '#000000' : '#ffffff';
+    let meta = document.querySelector('meta[name="theme-color"]:not([media])');
+    if (!meta) {
+      meta = document.createElement('meta');
+      meta.setAttribute('name', 'theme-color');
+      document.head.appendChild(meta);
+    }
+    meta.setAttribute('content', color);
   }, [theme]);
 
   // Load official PAŻP zones from static JSON (keeps client bundle small)
@@ -451,7 +461,10 @@ export default function HomePage() {
         onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
         loading={loading}
         onRefresh={() => fetchTelemetry(position)}
+        pwa={pwa}
       />
+
+      <PwaStatusBanners pwa={pwa} />
 
       <VerdictBanner evaluation={evaluation} locationName={locationName} />
 

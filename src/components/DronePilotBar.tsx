@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { DRONE_PRESETS, QUICK_LOCATIONS, UE_CLASS_RULES } from '@/data/drones';
 import TerminalSelect from '@/components/TerminalSelect';
+import { PwaInstallButton, type PwaState } from '@/components/PwaManager';
 import { searchGeocodeClient } from '@/lib/clientTelemetry';
 import type {
   DroneSpec,
@@ -36,6 +37,7 @@ interface DronePilotBarProps {
   onToggleTheme: () => void;
   loading: boolean;
   onRefresh: () => void;
+  pwa?: PwaState;
 }
 
 const UE_CLASSES: UeClass[] = [
@@ -62,6 +64,7 @@ export default function DronePilotBar({
   onToggleTheme,
   loading,
   onRefresh,
+  pwa,
 }: DronePilotBarProps) {
   const [query, setQuery] = useState(locationName);
   const [results, setResults] = useState<GeocodeResult[]>([]);
@@ -157,6 +160,7 @@ export default function DronePilotBar({
           </div>
 
           <div className="flex items-center gap-1 lg:hidden">
+            {pwa && <PwaInstallButton pwa={pwa} compact />}
             <button
               onClick={onRefresh}
               disabled={loading}
@@ -293,6 +297,7 @@ export default function DronePilotBar({
               </>
             )}
           </button>
+          {pwa && <PwaInstallButton pwa={pwa} />}
         </div>
       </div>
 

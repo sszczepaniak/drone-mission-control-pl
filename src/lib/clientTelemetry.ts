@@ -17,6 +17,28 @@ import type {
 
 const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
 const H3_RES = 4;
+const WEATHER_CACHE_KEY = 'dmc-cache-weather-v1';
+const KP_CACHE_KEY = 'dmc-cache-kp-v1';
+
+function saveLocalCache<T>(key: string, value: T) {
+  try {
+    if (typeof window === 'undefined') return;
+    window.localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Ignore storage quota or private-mode errors
+  }
+}
+
+function readLocalCache<T>(key: string): T | null {
+  try {
+    if (typeof window === 'undefined') return null;
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return null;
+    return JSON.parse(raw) as T;
+  } catch {
+    return null;
+  }
+}
 
 // ---------- Geocode ----------
 
@@ -279,7 +301,7 @@ export async function fetchWeatherClient(
 
     const c = raw.current ?? {};
     const firstH = hourly[0];
-    return {
+    const data: WeatherData = {
       source: 'OPEN_METEO_LIVE',
       updatedAt: new Date().toISOString(),
       lat,
@@ -304,7 +326,24 @@ export async function fetchWeatherClient(
       },
       hourly,
     };
+    saveLocalCache(WEATHER_CACHE_KEY, data);
+    return data;
   } catch {
+    const saved = readLocalCache<WeatherData>(WEATHER_CACHE_KEY);
+    if (saved) {
+      const savedTime = saved.updatedAt
+        ? new Date(saved.updatedAt).toLocaleString('pl-PL', {
+            hour: '2-digit',
+            minute: '2-digit',
+            day: '2-digit',
+            month: '2-digit',
+          })
+        : 'poprzednia sesja';
+      return {
+        ...saved,
+        note: `Tryb offline — użyto ostatniej pobranej prognozy pogody (${savedTime}).`,
+      };
+    }
     return buildFallbackWeather(
       lat,
       lng,
@@ -392,8 +431,24 @@ export async function fetchKpClient(): Promise<KpIndexData> {
     };
 
     cachedKp = { expiresAt: now + 10 * 60 * 1000, data };
+    saveLocalCache(KP_CACHE_KEY, data);
     return data;
   } catch {
+    const saved = readLocalCache<KpIndexData>(KP_CACHE_KEY);
+    if (saved) {
+      const savedTime = saved.updatedAt
+        ? new Date(saved.updatedAt).toLocaleString('pl-PL', {
+            hour: '2-digit',
+            minute: '2-digit',
+            day: '2-digit',
+            month: '2-digit',
+          })
+        : 'poprzednia sesja';
+      return {
+        ...saved,
+        note: `Tryb offline — użyto ostatniego pobranego indeksu Kp (${savedTime}).`,
+      };
+    }
     return {
       source: 'FALLBACK',
       updatedAt: new Date().toISOString(),
