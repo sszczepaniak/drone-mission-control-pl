@@ -106,7 +106,9 @@ export default function HomePage() {
   });
   const [locationName, setLocationName] = useState(START_LOC.name);
 
-  const [drone, setDrone] = useState<DroneSpec>({ ...DRONE_PRESETS[1] }); // DJI Air 3 (C1)
+  const [drone, setDrone] = useState<DroneSpec>(() => ({
+    ...(DRONE_PRESETS.find((d) => d.id === 'dji-air-3') ?? DRONE_PRESETS[0]),
+  })); // DJI Air 3 (C1)
   const [pilot, setPilot] = useState<PilotProfile>({
     competency: 'A1_A3',
     isRegisteredOperator: true,

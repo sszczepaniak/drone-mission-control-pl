@@ -112,6 +112,23 @@ export const UE_CLASS_RULES: Record<UeClass, UeClassRuleMeta> = {
 
 export const DRONE_PRESETS: DroneSpec[] = [
   {
+    id: 'dji-neo-2',
+    name: 'DJI Neo 2',
+    manufacturer: 'DJI',
+    ueClass: 'C0',
+    mtomGrams: 151,
+    maxWindSpeedMs: 10.7,
+    maxFlightSpeedMs: 12,
+    minTempC: -10,
+    maxTempC: 40,
+    ipRating: 'NONE',
+    hasCameraOrSensor: true,
+    maxRangeMeters: 6000,
+    maxFlightTimeMin: 19,
+    maxDimensionMeters: 0.17,
+    isPreset: true,
+  },
+  {
     id: 'dji-mini-4-pro',
     name: 'DJI Mini 4 Pro',
     manufacturer: 'DJI',

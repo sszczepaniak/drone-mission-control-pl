@@ -19,10 +19,16 @@ import type {
   WeatherData,
 } from '@/types/mission';
 
-const BASE_DRONE_C1: DroneSpec = { ...DRONE_PRESETS[1] }; // Air 3, 720g, maxWind 12, -10..40, NONE IP
-const BASE_DRONE_C2: DroneSpec = { ...DRONE_PRESETS[2] }; // Mavic 3 Pro, 958g
-const BASE_DRONE_IP55: DroneSpec = { ...DRONE_PRESETS[3] }; // Matrice 350 RTK, 6470g, IP55
-const BASE_DRONE_C0_NOCAM: DroneSpec = { ...DRONE_PRESETS[5] }; // 120g, no camera
+function getPreset(id: string): DroneSpec {
+  const found = DRONE_PRESETS.find((d) => d.id === id);
+  if (!found) throw new Error(`Missing drone preset: ${id}`);
+  return { ...found };
+}
+
+const BASE_DRONE_C1: DroneSpec = getPreset('dji-air-3'); // Air 3, 720g, maxWind 12, -10..40, NONE IP
+const BASE_DRONE_C2: DroneSpec = getPreset('dji-mavic-3-pro'); // Mavic 3 Pro, 958g
+const BASE_DRONE_IP55: DroneSpec = getPreset('dji-matrice-350-rtk'); // Matrice 350 RTK, 6470g, IP55
+const BASE_DRONE_C0_NOCAM: DroneSpec = getPreset('micro-no-camera-c0'); // 120g, no camera
 
 function makeWeather(overrides: Partial<WeatherData['current']> = {}, hourlyCode = 1): WeatherData {
   return {
@@ -180,6 +186,14 @@ describe('RF & GNSS Evaluator', () => {
 });
 
 describe('Airspace & Permissions Evaluator', () => {
+  it('includes DJI Neo 2 preset with C0 / 151 g / 10.7 m/s specs', () => {
+    const neo2 = getPreset('dji-neo-2');
+    expect(neo2.name).toBe('DJI Neo 2');
+    expect(neo2.ueClass).toBe('C0');
+    expect(neo2.mtomGrams).toBe(151);
+    expect(neo2.maxWindSpeedMs).toBe(10.7);
+  });
+
   it('C0 without camera does not require registration; C1 requires registration & A1/A3', () => {
     const openPos = { lat: 52.455, lng: 20.525 };
     const noRegPilot: PilotProfile = { ...BASE_PILOT, competency: 'NONE', isRegisteredOperator: false };
